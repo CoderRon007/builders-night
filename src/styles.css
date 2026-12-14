@@ -399,3 +399,24 @@ input, textarea, select { font: inherit; color: inherit; }
 .confetti { z-index: 0; }
 .confetti i { left: 0; animation-name: fall; animation-timing-function: linear; animation-iteration-count: infinite; }
 .stage-winner > *:not(.confetti) { position: relative; z-index: 1; }
+
+/* ---------- iPad / touch ---------- */
+@media (pointer: coarse) {
+  .icon-btn { width: 44px; height: 44px; border-radius: 12px; }
+  .btn.sm { padding: 10px 14px; font-size: 0.88rem; }
+  .toggle { padding: 12px 4px; }
+  .seg button { padding: 11px 8px; }
+  .stage-controls { opacity: 0.6; }
+}
+/* Two-column host layout from iPad portrait up; queue actions sit on their own row until wide desktop. */
+@media (min-width: 760px) {
+  .host-grid { grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); }
+  .host-grid > .stack:last-child { position: sticky; top: 84px; }
+}
+@media (max-width: 1199px) {
+  .host .speaker-row { flex-wrap: wrap; }
+  .host .speaker-actions { max-width: 100%; width: 100%; justify-content: flex-start; padding-left: 36px; }
+}
+.checkin { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
+.fine-print { font-size: 0.8rem; }
+.fine-print a { color: var(--accent); }

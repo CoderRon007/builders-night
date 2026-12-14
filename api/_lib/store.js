@@ -38,6 +38,18 @@ CREATE TABLE IF NOT EXISTS bn_speakers (
   spoke_at timestamptz
 );
 CREATE INDEX IF NOT EXISTS bn_speakers_event_idx ON bn_speakers (event_id);
+ALTER TABLE bn_speakers ADD COLUMN IF NOT EXISTS email text NOT NULL DEFAULT '';
+CREATE TABLE IF NOT EXISTS bn_attendees (
+  id text PRIMARY KEY,
+  event_id text NOT NULL REFERENCES bn_events(id) ON DELETE CASCADE,
+  device_id text NOT NULL,
+  name text NOT NULL,
+  email text NOT NULL,
+  opt_in boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (event_id, device_id)
+);
+CREATE INDEX IF NOT EXISTS bn_attendees_event_idx ON bn_attendees (event_id);
 CREATE TABLE IF NOT EXISTS bn_votes (
   event_id text NOT NULL REFERENCES bn_events(id) ON DELETE CASCADE,
   device_id text NOT NULL,
@@ -48,7 +60,7 @@ CREATE TABLE IF NOT EXISTS bn_votes (
 `;
 
 const EVENT_COLS = ["code", "title", "starts_at", "location", "description", "status", "signups_open", "voting_open", "winner_revealed", "current_speaker_id"];
-const SPEAKER_COLS = ["name", "project", "blurb", "link", "status", "position", "device_id", "spoke_at"];
+const SPEAKER_COLS = ["name", "email", "project", "blurb", "link", "status", "position", "device_id", "spoke_at"];
 
 const iso = (v) => (v instanceof Date ? v.toISOString() : v ?? null);
 const normEvent = (r) => r && { ...r, starts_at: iso(r.starts_at), created_at: iso(r.created_at), updated_at: iso(r.updated_at) };
@@ -71,7 +83,23 @@ function pick(obj, cols) {
   return Object.keys(obj).filter((k) => cols.includes(k));
 }
 
+const normAttendee = (r) => r && { ...r, created_at: iso(r.created_at) };
+
 const pgStore = {
+  async listAttendees(eventId) {
+    const p = await db();
+    const { rows } = await p.query("SELECT * FROM bn_attendees WHERE event_id = $1 ORDER BY created_at", [eventId]);
+    return rows.map(normAttendee);
+  },
+  async upsertAttendee(a) {
+    const p = await db();
+    const { rows } = await p.query(
+      `INSERT INTO bn_attendees (id, event_id, device_id, name, email, opt_in) VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (event_id, device_id) DO UPDATE SET name = EXCLUDED.name, email = EXCLUDED.email, opt_in = EXCLUDED.opt_in RETURNING *`,
+      [a.id, a.event_id, a.device_id, a.name, a.email, a.opt_in]
+    );
+    return normAttendee(rows[0]);
+  },
   async listEvents() {
     const p = await db();
     const { rows } = await p.query("SELECT * FROM bn_events ORDER BY starts_at DESC NULLS LAST, created_at DESC LIMIT 200");
@@ -158,6 +186,7 @@ let mem = null;
 function load() {
   if (mem) return mem;
   try { mem = JSON.parse(fs.readFileSync(FILE, "utf8")); } catch { mem = { events: [], speakers: [], votes: [] }; }
+  mem.attendees ||= [];
   return mem;
 }
 function save() {
@@ -167,6 +196,17 @@ const clone = (x) => (x == null ? x : JSON.parse(JSON.stringify(x)));
 const now = () => new Date().toISOString();
 
 const memStore = {
+  async listAttendees(eventId) {
+    return clone(load().attendees.filter((a) => a.event_id === eventId));
+  },
+  async upsertAttendee(a) {
+    const m = load();
+    const cur = m.attendees.find((x) => x.event_id === a.event_id && x.device_id === a.device_id);
+    if (cur) Object.assign(cur, { name: a.name, email: a.email, opt_in: a.opt_in });
+    else m.attendees.push({ ...a, created_at: now() });
+    save();
+    return clone(cur || m.attendees[m.attendees.length - 1]);
+  },
   async listEvents() {
     return clone(load().events).sort((a, b) => String(b.starts_at || "").localeCompare(String(a.starts_at || "")));
   },
@@ -188,6 +228,7 @@ const memStore = {
     const m = load();
     m.events = m.events.filter((e) => e.id !== id);
     m.speakers = m.speakers.filter((s) => s.event_id !== id);
+    m.attendees = m.attendees.filter((a) => a.event_id !== id);
     m.votes = m.votes.filter((v) => v.event_id !== id);
     save();
   },
@@ -195,7 +236,7 @@ const memStore = {
     return clone(load().speakers.filter((s) => s.event_id === eventId));
   },
   async insertSpeaker(s) {
-    const row = { blurb: "", link: "", status: "queued", position: 0, device_id: null, spoke_at: null, ...s, created_at: now() };
+    const row = { email: "", blurb: "", link: "", status: "queued", position: 0, device_id: null, spoke_at: null, ...s, created_at: now() };
     load().speakers.push(row); save();
     return clone(row);
   },

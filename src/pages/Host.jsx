@@ -12,6 +12,7 @@ import * as Ic from "../components/Icons.jsx";
 import { api, adminToken, enc } from "../lib/api.js";
 import { usePoll } from "../lib/usePoll.js";
 import { fmtDate, joinUrl } from "../lib/format.js";
+import { useWakeLock } from "../lib/useWakeLock.js";
 
 function Toggle({ on, label, hint, onChange, disabled }) {
   return (
@@ -195,6 +196,7 @@ function ControlsCard({ data, busy, patch, act }) {
 }
 
 function HostPanel({ code }) {
+  useWakeLock();
   const { data, error, replace } = usePoll(() => api(`/api/event?code=${enc(code)}&host=1`, { admin: true }), [code], 2000);
   const [modal, setModal] = useState(null); // { type: 'edit' | 'replace' | 'add' | 'event', speaker? }
   const [busy, setBusy] = useState(false);
@@ -270,6 +272,7 @@ function HostPanel({ code }) {
         </div>
         <div className="stack">
           <ControlsCard {...props} />
+          <AttendeesCard data={data} code={code} />
         </div>
       </div>
 
@@ -288,7 +291,7 @@ function HostPanel({ code }) {
       )}
       {modal?.type === "edit" && (
         <Modal title={`Edit ${modal.speaker.name}`} onClose={() => setModal(null)}>
-          <SpeakerForm
+          <SpeakerForm showEmail
             initial={modal.speaker}
             onCancel={() => setModal(null)}
             onSubmit={async (f) => {
@@ -301,7 +304,7 @@ function HostPanel({ code }) {
       {modal?.type === "replace" && (
         <Modal title={`Replace ${modal.speaker.name}`} onClose={() => setModal(null)}>
           <p className="muted">The new speaker takes this exact slot. {modal.speaker.name} moves to Removed, so you can restore them later.</p>
-          <SpeakerForm
+          <SpeakerForm showEmail
             submitLabel="Swap them in"
             onCancel={() => setModal(null)}
             onSubmit={async (f) => {
@@ -320,7 +323,7 @@ function AddModal({ onClose, act }) {
   const [top, setTop] = useState(false);
   return (
     <Modal title="Add a speaker" onClose={onClose}>
-      <SpeakerForm
+      <SpeakerForm showEmail
         submitLabel="Add to the list"
         onCancel={onClose}
         extra={
@@ -372,5 +375,52 @@ export default function Host() {
     >
       {authed ? <HostGate code={code} onExpired={() => setAuthed(false)} /> : <Login onDone={() => setAuthed(true)} />}
     </Page>
+  );
+}
+
+const csvCell = (v) => {
+  const s = v === true ? "yes" : v === false ? "no" : String(v ?? "");
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};
+
+export function AttendeesCard({ data, code }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(null);
+  const download = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      const { event, rows } = await api(`/api/attendees?code=${enc(code)}`, { admin: true });
+      const head = ["Name", "Email", "Checked in", "Wants invites", "Signed up to demo", "Project", "Demoed", "Voted", "Voted for"];
+      const lines = rows.map((r) => [r.name, r.email, r.checked_in_at ? new Date(r.checked_in_at).toLocaleString() : "", r.opt_in, r.signed_up, r.project, r.demoed, r.voted, r.voted_for].map(csvCell).join(","));
+      const blob = new Blob([[head.join(","), ...lines].join("\n")], { type: "text/csv" });
+      const a = document.createElement("a");
+      const day = event.starts_at ? event.starts_at.slice(0, 10) : "undated";
+      a.href = URL.createObjectURL(blob);
+      a.download = `builders-night-${event.code}-${day}-attendees.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch (x) {
+      setErr(x);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="card">
+      <div className="card-head">
+        <h3>Attendees</h3>
+        <span className="mono muted">{data.attendeeCount ?? 0} checked in</span>
+      </div>
+      <p className="muted small">
+        {data.optInCount ?? 0} want invites to future events. The CSV has everyone who checked in plus walk-ins you added, with who demoed and who voted.
+      </p>
+      <ErrorBox error={err} />
+      <button className="btn ghost sm" disabled={busy} onClick={download}>
+        <Ic.Down size={14} /> {busy ? "Preparing…" : "Download CSV"}
+      </button>
+    </div>
   );
 }

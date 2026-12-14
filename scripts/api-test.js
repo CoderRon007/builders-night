@@ -23,6 +23,11 @@ ok(/^[A-Z0-9]{6}$/.test(code || ""), `event created ${code}`);
 const list = await call("/api/events");
 ok(list.data.events.some((e) => e.code === code) && !("id" in list.data.events[0]), "portal lists it without ids");
 
+const checkin = (device, name) => call(`/api/checkin?code=${code}`, { method: "POST", device, body: { name, email: `${name.toLowerCase()}@example.com`, opt_in: name === "Ada" } });
+ok((await call(`/api/signup?code=${code}`, { method: "POST", device: "device-nocheck-0001", body: { name: "X", project: "Y" } })).status === 403, "signup needs check-in");
+ok((await call(`/api/checkin?code=${code}`, { method: "POST", device: "device-bad-0001", body: { name: "Bad", email: "nope" } })).status === 400, "bad email rejected");
+for (const n of ["Ada", "Linus", "Grace", "Ken"]) await checkin(`device-${n.toLowerCase()}-0001`, n);
+for (const i of [1, 2, 3, 4]) await checkin(`device-voter-000${i}`, `Voter${i}`);
 const people = ["Ada", "Linus", "Grace", "Ken"];
 const ids = {};
 for (const [i, n] of people.entries()) {
@@ -64,12 +69,19 @@ ok((await vote("device-voter-0003", ids.Ada)).status === 200, "vote cast 3");
 ok((await vote("device-voter-0003", ids.Grace)).status === 200, "vote changed");
 ok((await vote("device-ada-0001", ids.Ada)).status === 400, "self vote blocked");
 ok((await vote("device-voter-0004", ids.Ken)).status === 400, "can't vote for someone who hasn't demoed");
+ok((await vote("device-voter-0009", ids.Grace)).status === 403, "vote needs check-in");
 st = (await call(`/api/event?code=${code}`, { device: "device-voter-0003" })).data;
 ok(st.myVote === ids.Grace && st.totalVotes === 3 && st.leaderboard === null, "tally hidden before reveal");
 await call(`/api/event?code=${code}`, { method: "PATCH", token, body: { winner_revealed: true } });
 st = (await call(`/api/event?code=${code}`)).data;
 ok(st.leaderboard?.[0]?.name === "Grace" && st.leaderboard[0].votes === 3 && !st.event.voting_open, "winner revealed, voting closed");
 
+const rep = (await call(`/api/attendees?code=${code}`, { token })).data;
+const ada = rep.rows?.find((r) => r.name === "Ada");
+ok(rep.rows?.length === 10 && ada?.email === "ada@example.com" && ada.opt_in && ada.demoed && !ada.voted, "attendee report (8 check-ins + 2 walk-ins)");
+ok(rep.rows.find((r) => r.name === "Voter3")?.voted_for === "Grace", "report shows who voted for whom");
+ok((await call(`/api/attendees?code=${code}`)).status === 401, "report needs admin");
+ok(Boolean((await call(`/api/event?code=${code}&host=1`, { token })).data.attendeeCount === 8), "host sees attendee count");
 st = (await call(`/api/event?code=${code}`, { method: "PATCH", token, body: { status: "ended" } })).data;
 ok(st.event.status === "ended" && !st.event.signups_open, "end night closes signups");
 ok((await call(`/api/signup?code=${code}`, { method: "POST", device: "device-late-0001", body: { name: "Late", project: "x" } })).status === 400, "no signups after end");

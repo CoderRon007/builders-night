@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { ErrorBox } from "./Layout.jsx";
 
-export default function SpeakerForm({ initial = {}, submitLabel = "Save", onSubmit, onCancel, extra }) {
-  const [f, setF] = useState({ name: initial.name || "", project: initial.project || "", blurb: initial.blurb || "", link: initial.link || "" });
+export default function SpeakerForm({ initial = {}, submitLabel = "Save", onSubmit, onCancel, extra, showEmail = false }) {
+  const [f, setF] = useState({ ...(showEmail ? { email: initial.email || "" } : {}), name: initial.name || "", project: initial.project || "", blurb: initial.blurb || "", link: initial.link || "" });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -24,6 +24,14 @@ export default function SpeakerForm({ initial = {}, submitLabel = "Save", onSubm
         <span>Your name</span>
         <input value={f.name} onChange={set("name")} maxLength={60} required autoComplete="name" placeholder="Ada Lovelace" />
       </label>
+      {showEmail && (
+        <label>
+          <span>
+            Email <em>(optional)</em>
+          </span>
+          <input type="email" value={f.email} onChange={set("email")} maxLength={254} autoCapitalize="off" placeholder="for the attendee list" />
+        </label>
+      )}
       <label>
         <span>What are you demoing?</span>
         <input value={f.project} onChange={set("project")} maxLength={80} required placeholder="A homelab GPU cluster that runs my AI agents" />

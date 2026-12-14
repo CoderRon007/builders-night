@@ -8,6 +8,7 @@ import { Leaderboard } from "./Room.jsx";
 import { api, enc } from "../lib/api.js";
 import { usePoll } from "../lib/usePoll.js";
 import { joinUrl } from "../lib/format.js";
+import { useWakeLock } from "../lib/useWakeLock.js";
 
 function JoinPanel({ code, size = 210, title = "Join the room" }) {
   const host = window.location.host;
@@ -24,6 +25,7 @@ function JoinPanel({ code, size = 210, title = "Join the room" }) {
 }
 
 export default function Stage() {
+  useWakeLock();
   const { code: raw } = useParams();
   const code = (raw || "").toUpperCase();
   const { data, error } = usePoll(() => api(`/api/event?code=${enc(code)}`), [code], 2000);

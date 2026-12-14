@@ -26,6 +26,12 @@ function cleanLink(v) {
   if (!/^https?:\/\//i.test(s)) s = "https://" + s;
   try { const u = new URL(s); return u.protocol.startsWith("http") ? u.toString() : ""; } catch { return ""; }
 }
+export function cleanEmail(v, { optional = false } = {}) {
+  const s = String(v ?? "").trim().toLowerCase().slice(0, 254);
+  if (!s && optional) return "";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s)) throw new HttpError(400, "Enter a valid email address");
+  return s;
+}
 function cleanDate(v) {
   if (!v) return null;
   const d = new Date(v);
@@ -39,6 +45,7 @@ export function speakerFields(body, { partial = false } = {}) {
   if (!partial || "project" in body) out.project = clean(body.project, 80);
   if (!partial || "blurb" in body) out.blurb = cleanMultiline(body.blurb, 280);
   if (!partial || "link" in body) out.link = cleanLink(body.link);
+  if ("email" in body) out.email = cleanEmail(body.email, { optional: true });
   if ("name" in out && !out.name) throw new HttpError(400, "Name is required");
   if ("project" in out && !out.project) throw new HttpError(400, "Tell us what you're demoing");
   return out;
@@ -109,7 +116,8 @@ export function orderSpeakers(speakers) {
 
 // Full room state. Admin sees everything; attendees see tallies only once the winner is revealed.
 export async function eventState(e, { device = null, admin = false } = {}) {
-  const [speakers, votes] = await Promise.all([store.listSpeakers(e.id), store.listVotes(e.id)]);
+  const [speakers, votes, attendees] = await Promise.all([store.listSpeakers(e.id), store.listVotes(e.id), store.listAttendees(e.id)]);
+  const meRow = device ? attendees.find((a) => a.device_id === device) : null;
   const { queued, speaking, done, removed } = orderSpeakers(speakers);
   const tally = {};
   for (const v of votes) tally[v.speaker_id] = (tally[v.speaker_id] || 0) + 1;
@@ -117,6 +125,7 @@ export async function eventState(e, { device = null, admin = false } = {}) {
   const view = (s) => ({
     id: s.id, name: s.name, project: s.project, blurb: s.blurb, link: s.link, status: s.status, spoke_at: s.spoke_at,
     mine: Boolean(device && s.device_id === device),
+    email: admin ? s.email || attendees.find((a) => a.device_id && a.device_id === s.device_id)?.email || "" : undefined,
     votes: showTally ? tally[s.id] || 0 : undefined,
   });
   const current = speaking[0] || null;
@@ -138,6 +147,9 @@ export async function eventState(e, { device = null, admin = false } = {}) {
     myVote: device ? votes.find((v) => v.device_id === device)?.speaker_id || null : null,
     mySignup: mine ? view(mine) : null,
     leaderboard,
+    me: meRow ? { name: meRow.name, email: meRow.email } : null,
+    attendeeCount: admin ? attendees.length : undefined,
+    optInCount: admin ? attendees.filter((a) => a.opt_in).length : undefined,
     serverTime: new Date().toISOString(),
   };
 }
@@ -148,12 +160,13 @@ export const topPos = (list) => (list.length ? Math.min(...list.map((s) => s.pos
 export async function signup(e, device, body) {
   if (e.status === "ended") throw new HttpError(400, "This Builders Night has ended");
   if (!e.signups_open) throw new HttpError(400, "Sign-ups are closed for this night");
+  const me = await requireCheckIn(e, device);
   const speakers = await store.listSpeakers(e.id);
   if (speakers.some((s) => s.device_id === device && s.status === "queued")) throw new HttpError(400, "You're already on the list. Edit or withdraw your spot instead.");
   if (speakers.filter((s) => s.status !== "removed").length >= 200) throw new HttpError(400, "The list is full");
   const fields = speakerFields(body);
   const queued = speakers.filter((s) => s.status === "queued");
-  return store.insertSpeaker({ id: newId(), event_id: e.id, ...fields, status: "queued", position: nextPos(queued), device_id: device });
+  return store.insertSpeaker({ id: newId(), event_id: e.id, ...fields, email: me.email, status: "queued", position: nextPos(queued), device_id: device });
 }
 
 async function ownSpeaker(e, device, id) {
@@ -165,7 +178,8 @@ async function ownSpeaker(e, device, id) {
 
 export async function editOwnSignup(e, device, id, body) {
   const s = await ownSpeaker(e, device, id);
-  await store.updateSpeaker(s.id, speakerFields(body, { partial: true }));
+  const { email: _email, ...rest } = body; // attendees can't change the email they checked in with
+  await store.updateSpeaker(s.id, speakerFields(rest, { partial: true }));
 }
 
 export async function withdraw(e, device, id) {
@@ -175,9 +189,46 @@ export async function withdraw(e, device, id) {
 
 export async function vote(e, device, speakerId) {
   if (!e.voting_open) throw new HttpError(400, "Voting isn't open");
+  await requireCheckIn(e, device);
   if (!speakerId) return store.setVote(e.id, device, null);
   const s = (await store.listSpeakers(e.id)).find((x) => x.id === speakerId);
   if (!s || !["done", "speaking"].includes(s.status)) throw new HttpError(400, "You can only vote for demos that have been shown");
   if (s.device_id && s.device_id === device) throw new HttpError(400, "Nice try. You can't vote for your own demo.");
   await store.setVote(e.id, device, speakerId);
+}
+
+// ---------- Attendee check-in ----------
+async function requireCheckIn(e, device) {
+  const me = (await store.listAttendees(e.id)).find((a) => a.device_id === device);
+  if (!me) throw new HttpError(403, "Check in with your name and email first");
+  return me;
+}
+
+export async function checkIn(e, device, body) {
+  const name = clean(body.name, 60);
+  if (!name) throw new HttpError(400, "Name is required");
+  const email = cleanEmail(body.email);
+  const a = await store.upsertAttendee({ id: newId(), event_id: e.id, device_id: device, name, email, opt_in: Boolean(body.opt_in) });
+  return { name: a.name, email: a.email };
+}
+
+// One row per person: attendance + participation, for the host's CSV export.
+export async function attendeeReport(e) {
+  const [attendees, speakers, votes] = await Promise.all([store.listAttendees(e.id), store.listSpeakers(e.id), store.listVotes(e.id)]);
+  const live = speakers.filter((s) => s.status !== "removed");
+  const byId = Object.fromEntries(speakers.map((s) => [s.id, s]));
+  const rows = attendees.map((a) => {
+    const talk = live.find((s) => s.device_id && s.device_id === a.device_id);
+    const v = votes.find((x) => x.device_id === a.device_id);
+    return {
+      name: a.name, email: a.email, checked_in_at: a.created_at, opt_in: a.opt_in,
+      signed_up: Boolean(talk), project: talk?.project || "", demoed: Boolean(talk && ["done", "speaking"].includes(talk.status)),
+      voted: Boolean(v), voted_for: v ? byId[v.speaker_id]?.name || "" : "",
+    };
+  });
+  // Walk-ins the host added who never checked in on a device.
+  for (const s of live.filter((s) => !s.device_id || !attendees.some((a) => a.device_id === s.device_id))) {
+    rows.push({ name: s.name, email: s.email || "", checked_in_at: "", opt_in: false, signed_up: true, project: s.project, demoed: ["done", "speaking"].includes(s.status), voted: false, voted_for: "" });
+  }
+  return rows;
 }

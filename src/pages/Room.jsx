@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { Page, StatusChip, Spinner, ErrorBox } from "../components/Layout.jsx";
 import { NowCard, SpeakerRow, EmptyLineup } from "../components/Speaker.jsx";
 import SpeakerForm from "../components/SpeakerForm.jsx";
+import CheckIn from "../components/CheckIn.jsx";
 import { Trophy, Check } from "../components/Icons.jsx";
 import { api, enc } from "../lib/api.js";
 import { usePoll } from "../lib/usePoll.js";
@@ -109,6 +110,7 @@ function SignUp({ state, code, onChange }) {
       <p className="muted">Keep it short and show real stuff. Works in progress welcome.</p>
       <SpeakerForm
         submitLabel="Put me on the list"
+        initial={{ name: state.me?.name || "" }}
         onSubmit={async (f) => {
           await api(`/api/signup?code=${enc(code)}`, { method: "POST", body: f });
           onChange();
@@ -243,6 +245,24 @@ export default function Room() {
     return (
       <Page>
         <Spinner label="Joining" />
+      </Page>
+    );
+
+  if (!data.me && ev.status !== "ended")
+    return (
+      <Page>
+        <section className="room-head">
+          <div className="room-meta">
+            <StatusChip status={ev.status} />
+            <span className="mono code-tag">{ev.code}</span>
+          </div>
+          <h1 className="room-title">{ev.title}</h1>
+          <p className="muted">
+            {fmtDate(ev.starts_at)}
+            {ev.location ? ` · ${ev.location}` : ""}
+          </p>
+        </section>
+        <CheckIn code={code} onDone={refresh} />
       </Page>
     );
 

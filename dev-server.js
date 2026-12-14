@@ -8,7 +8,7 @@ const prod = process.env.NODE_ENV === "production";
 const app = express();
 app.use(express.json({ limit: "20kb" }));
 
-for (const name of ["login", "events", "event", "signup", "vote", "host"]) {
+for (const name of ["login", "events", "event", "signup", "vote", "host", "checkin", "attendees"]) {
   const mod = await import(`./api/${name}.js`);
   app.all(`/api/${name}`, (req, res) => mod.default(req, res));
 }

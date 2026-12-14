@@ -21,6 +21,7 @@ const people = [
 ];
 const ids = [];
 for (const [i, [name, project, blurb, link]] of people.entries()) {
+  await call(`/api/checkin?code=${event.code}`, { method: "POST", device: `seed-person-${i}-000`, body: { name, email: `${name.split(" ")[0].toLowerCase()}@example.com` } });
   const r = await call(`/api/signup?code=${event.code}`, { method: "POST", device: `seed-person-${i}-000`, body: { name, project, blurb, link } });
   ids.push(r.id);
 }
