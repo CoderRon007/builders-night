@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Page, StatusChip, Spinner, ErrorBox, Cursor } from "../components/Layout.jsx";
+import { Page, StatusChip, FormatChip, Spinner, ErrorBox, Cursor } from "../components/Layout.jsx";
 import EventForm from "../components/EventForm.jsx";
 import { Plus, Screen, Arrow } from "../components/Icons.jsx";
 import { api, adminToken } from "../lib/api.js";
@@ -52,12 +52,10 @@ function Dashboard({ onSignOut }) {
   const nav = useNavigate();
   const { data, error, refresh } = usePoll(() => api("/api/events?all=1", { admin: true }), [], 10000);
   const [creating, setCreating] = useState(false);
-  useEffect(() => {
-    if (error?.status === 401) {
-      adminToken.clear();
-      onSignOut();
-    }
-  }, [error]);
+  if (error?.status === 401) {
+    adminToken.clear();
+    onSignOut();
+  }
   const events = data?.events || [];
   return (
     <>
@@ -91,6 +89,7 @@ function Dashboard({ onSignOut }) {
             <div className="admin-row-main">
               <div className="room-meta">
                 <StatusChip status={e.status} />
+        <FormatChip format={e.format} />
                 <span className="mono code-tag">{e.code}</span>
               </div>
               <h3>{e.title}</h3>

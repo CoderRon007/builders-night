@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Page, Cursor, StatusChip, Spinner, ErrorBox } from "../components/Layout.jsx";
+import { Page, Cursor, StatusChip, FormatChip, Spinner, ErrorBox } from "../components/Layout.jsx";
 import { Arrow } from "../components/Icons.jsx";
 import { api } from "../lib/api.js";
 import { usePoll } from "../lib/usePoll.js";
@@ -43,6 +43,7 @@ function EventCard({ e }) {
     <Link to={`/e/${e.code}`} className={`event-card ${e.status}`}>
       <div className="event-card-top">
         <StatusChip status={e.status} />
+        <FormatChip format={e.format} />
         <span className="mono code-tag">{e.code}</span>
       </div>
       <h3>{e.title}</h3>
@@ -68,7 +69,7 @@ export default function Portal() {
   return (
     <Page>
       <section className="hero">
-        <p className="eyebrow mono">The open mic for developers</p>
+        <p className="eyebrow mono">Powered by Coder</p>
         <h1>
           Builders Night
           <Cursor />

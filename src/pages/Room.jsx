@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Page, StatusChip, Spinner, ErrorBox } from "../components/Layout.jsx";
+import { Page, StatusChip, FormatChip, Spinner, ErrorBox } from "../components/Layout.jsx";
 import { NowCard, SpeakerRow, EmptyLineup } from "../components/Speaker.jsx";
 import SpeakerForm from "../components/SpeakerForm.jsx";
 import CheckIn from "../components/CheckIn.jsx";
@@ -254,6 +254,7 @@ export default function Room() {
         <section className="room-head">
           <div className="room-meta">
             <StatusChip status={ev.status} />
+            <FormatChip format={ev.format} />
             <span className="mono code-tag">{ev.code}</span>
           </div>
           <h1 className="room-title">{ev.title}</h1>
@@ -262,7 +263,7 @@ export default function Room() {
             {ev.location ? ` · ${ev.location}` : ""}
           </p>
         </section>
-        <CheckIn code={code} onDone={refresh} />
+        <CheckIn code={code} format={ev.format} onDone={refresh} />
       </Page>
     );
 
@@ -279,6 +280,7 @@ export default function Room() {
       <section className="room-head">
         <div className="room-meta">
           <StatusChip status={ev.status} />
+            <FormatChip format={ev.format} />
           <span className="mono code-tag">{ev.code}</span>
         </div>
         <h1 className="room-title">{ev.title}</h1>

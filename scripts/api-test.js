@@ -78,7 +78,7 @@ ok(st.leaderboard?.[0]?.name === "Grace" && st.leaderboard[0].votes === 3 && !st
 
 const rep = (await call(`/api/attendees?code=${code}`, { token })).data;
 const ada = rep.rows?.find((r) => r.name === "Ada");
-ok(rep.rows?.length === 10 && ada?.email === "ada@example.com" && ada.opt_in && ada.demoed && !ada.voted, "attendee report (8 check-ins + 2 walk-ins)");
+ok(rep.rows?.length === 10 && ada?.attendance === "In the room" && ada?.email === "ada@example.com" && ada.opt_in && ada.demoed && !ada.voted, "attendee report (8 check-ins + 2 walk-ins)");
 ok(rep.rows.find((r) => r.name === "Voter3")?.voted_for === "Grace", "report shows who voted for whom");
 ok((await call(`/api/attendees?code=${code}`)).status === 401, "report needs admin");
 ok(Boolean((await call(`/api/event?code=${code}&host=1`, { token })).data.attendeeCount === 8), "host sees attendee count");
@@ -86,6 +86,15 @@ st = (await call(`/api/event?code=${code}`, { method: "PATCH", token, body: { st
 ok(st.event.status === "ended" && !st.event.signups_open, "end night closes signups");
 ok((await call(`/api/signup?code=${code}`, { method: "POST", device: "device-late-0001", body: { name: "Late", project: "x" } })).status === 400, "no signups after end");
 ok((await call(`/api/event?code=ZZZZZZ`)).status === 404, "unknown code 404");
+const hy = (await call("/api/events", { method: "POST", token, body: { title: "Hybrid Night", format: "hybrid" } })).data.event;
+ok(hy?.format === "hybrid", "hybrid night created");
+ok((await call(`/api/checkin?code=${hy.code}`, { method: "POST", device: "device-hy-0001", body: { name: "Remote", email: "r@example.com" } })).status === 400, "hybrid check-in needs in-room/online");
+ok((await call(`/api/checkin?code=${hy.code}`, { method: "POST", device: "device-hy-0001", body: { name: "Remote", email: "r@example.com", attendance: "online" } })).status === 200, "hybrid online check-in");
+const hst = (await call(`/api/event?code=${hy.code}&host=1`, { token })).data;
+ok(hst.onlineCount === 1 && hst.inRoomCount === 0, "online/in-room counts");
+ok((await call(`/api/attendees?code=${hy.code}`, { token })).data.rows[0].attendance === "Online", "CSV shows Online");
+ok((await call(`/api/events`, { method: "POST", token, body: { title: "x", format: "space" } })).status === 400, "bad format rejected");
+await call(`/api/event?code=${hy.code}`, { method: "DELETE", token });
 if (!process.env.KEEP) ok((await call(`/api/event?code=${code}`, { method: "DELETE", token })).status === 200, "delete night");
 console.log(fails ? `${fails} FAILED` : "ALL PASSED");
 process.exit(fails ? 1 : 0);

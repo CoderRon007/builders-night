@@ -5,6 +5,7 @@ import { toLocalInput, fromLocalInput } from "../lib/format.js";
 export default function EventForm({ initial = {}, submitLabel = "Create night", onSubmit, onCancel }) {
   const [f, setF] = useState({
     title: initial.title || "Builders Night",
+    format: initial.format || "in_person",
     starts_at: toLocalInput(initial.starts_at),
     location: initial.location || "",
     description: initial.description || "",
@@ -32,6 +33,16 @@ export default function EventForm({ initial = {}, submitLabel = "Create night", 
         <span>Name</span>
         <input value={f.title} onChange={set("title")} maxLength={80} required placeholder="Builders Night: Austin" />
       </label>
+      <div className="field">
+        <span className="field-label">Format</span>
+        <div className="seg" role="radiogroup" aria-label="Format">
+          {[["in_person", "In person"], ["virtual", "Virtual"], ["hybrid", "Hybrid"]].map(([v, label]) => (
+            <button type="button" key={v} role="radio" aria-checked={f.format === v} className={f.format === v ? "on" : ""} onClick={() => setF({ ...f, format: v })}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className="form-row">
         <label>
           <span>Date and time</span>
@@ -39,7 +50,7 @@ export default function EventForm({ initial = {}, submitLabel = "Create night", 
         </label>
         <label>
           <span>Location</span>
-          <input value={f.location} onChange={set("location")} maxLength={120} placeholder="Capital Factory, Austin" />
+          <input value={f.location} onChange={set("location")} maxLength={120} placeholder={f.format === "virtual" ? "Online (screen share)" : "Capital Factory, Austin"} />
         </label>
       </div>
       <label>

@@ -5,7 +5,7 @@ import { api, enc } from "../lib/api.js";
 const KEY = "bn.me";
 
 // Name + email gate shown when someone joins a night. Remembers details on this device for next time.
-export default function CheckIn({ code, onDone }) {
+export default function CheckIn({ code, format = "in_person", onDone }) {
   const saved = (() => {
     try {
       return JSON.parse(localStorage.getItem(KEY)) || {};
@@ -14,6 +14,7 @@ export default function CheckIn({ code, onDone }) {
     }
   })();
   const [f, setF] = useState({ name: saved.name || "", email: saved.email || "", opt_in: Boolean(saved.opt_in) });
+  const [attendance, setAttendance] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   return (
@@ -28,7 +29,7 @@ export default function CheckIn({ code, onDone }) {
           setBusy(true);
           setErr(null);
           try {
-            await api(`/api/checkin?code=${enc(code)}`, { method: "POST", body: f });
+            await api(`/api/checkin?code=${enc(code)}`, { method: "POST", body: { ...f, attendance } });
             localStorage.setItem(KEY, JSON.stringify(f));
             onDone();
           } catch (x) {
@@ -45,11 +46,23 @@ export default function CheckIn({ code, onDone }) {
           <span>Email</span>
           <input type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} maxLength={254} required autoComplete="email" inputMode="email" autoCapitalize="off" placeholder="you@example.com" />
         </label>
+        {format === "hybrid" && (
+          <div className="field">
+            <span className="field-label">How are you joining?</span>
+            <div className="seg two" role="radiogroup" aria-label="How are you joining?">
+              {[["in_room", "In the room"], ["online", "Online"]].map(([v, label]) => (
+                <button type="button" key={v} role="radio" aria-checked={attendance === v} className={attendance === v ? "on" : ""} onClick={() => setAttendance(v)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <label className="check">
           <input type="checkbox" checked={f.opt_in} onChange={(e) => setF({ ...f, opt_in: e.target.checked })} /> Invite me to future Builders Nights and Coder events
         </label>
         <ErrorBox error={err} />
-        <button className="btn primary" disabled={busy}>
+        <button className="btn primary" disabled={busy || (format === "hybrid" && !attendance)}>
           {busy ? "Checking in…" : "Check in"}
         </button>
         <p className="fine-print muted">

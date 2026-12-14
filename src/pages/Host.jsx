@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { Page, StatusChip, Spinner, ErrorBox } from "../components/Layout.jsx";
+import { Page, StatusChip, FormatChip, Spinner, ErrorBox } from "../components/Layout.jsx";
 import { SpeakerRow, EmptyLineup } from "../components/Speaker.jsx";
 import SpeakerForm from "../components/SpeakerForm.jsx";
 import EventForm from "../components/EventForm.jsx";
@@ -230,6 +230,7 @@ function HostPanel({ code }) {
         <div>
           <div className="room-meta">
             <StatusChip status={ev.status} />
+            <FormatChip format={ev.format} />
             <span className="mono code-tag big">{ev.code}</span>
           </div>
           <h1>{ev.title}</h1>
@@ -391,8 +392,8 @@ export function AttendeesCard({ data, code }) {
     setErr(null);
     try {
       const { event, rows } = await api(`/api/attendees?code=${enc(code)}`, { admin: true });
-      const head = ["Name", "Email", "Checked in", "Wants invites", "Signed up to demo", "Project", "Demoed", "Voted", "Voted for"];
-      const lines = rows.map((r) => [r.name, r.email, r.checked_in_at ? new Date(r.checked_in_at).toLocaleString() : "", r.opt_in, r.signed_up, r.project, r.demoed, r.voted, r.voted_for].map(csvCell).join(","));
+      const head = ["Name", "Email", "Joined", "Checked in", "Wants invites", "Signed up to demo", "Project", "Demoed", "Voted", "Voted for"];
+      const lines = rows.map((r) => [r.name, r.email, r.attendance, r.checked_in_at ? new Date(r.checked_in_at).toLocaleString() : "", r.opt_in, r.signed_up, r.project, r.demoed, r.voted, r.voted_for].map(csvCell).join(","));
       const blob = new Blob([[head.join(","), ...lines].join("\n")], { type: "text/csv" });
       const a = document.createElement("a");
       const day = event.starts_at ? event.starts_at.slice(0, 10) : "undated";
@@ -414,6 +415,11 @@ export function AttendeesCard({ data, code }) {
         <h3>Attendees</h3>
         <span className="mono muted">{data.attendeeCount ?? 0} checked in</span>
       </div>
+      {data.event.format === "hybrid" && (
+        <p className="mono small">
+          {data.inRoomCount ?? 0} in the room · {data.onlineCount ?? 0} online
+        </p>
+      )}
       <p className="muted small">
         {data.optInCount ?? 0} want invites to future events. The CSV has everyone who checked in plus walk-ins you added, with who demoed and who voted.
       </p>

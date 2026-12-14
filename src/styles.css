@@ -420,3 +420,7 @@ input, textarea, select { font: inherit; color: inherit; }
 .checkin { border-color: color-mix(in srgb, var(--accent) 35%, var(--border)); }
 .fine-print { font-size: 0.8rem; }
 .fine-print a { color: var(--accent); }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.field-label { font-size: 0.85rem; font-weight: 550; }
+.seg.two { grid-template-columns: repeat(2, 1fr); }
+.chip-format { color: var(--muted); }

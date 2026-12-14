@@ -103,7 +103,7 @@ export default function Stage() {
             </>
           ) : (
             <>
-              <p className="eyebrow mono">{ev.status === "ended" ? "That's a wrap" : "The open mic for developers"}</p>
+              <p className="eyebrow mono">{ev.status === "ended" ? "That's a wrap" : "Powered by Coder"}</p>
               <h1 className="stage-hero-name">
                 {ev.title}
                 <Cursor />

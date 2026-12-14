@@ -29,3 +29,4 @@ export function prettyLink(url) {
     return url;
   }
 }
+export const FORMAT_LABEL = { in_person: "In person", virtual: "Virtual", hybrid: "Hybrid" };

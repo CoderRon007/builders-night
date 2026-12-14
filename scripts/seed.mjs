@@ -10,8 +10,8 @@ const call = async (path, { method = "GET", body, device = "seed-device-0000", t
 const { token } = await call("/api/login", { method: "POST", body: { password: PW } });
 const at = (days, h) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, 30, 0, 0); return d.toISOString(); };
 const { event } = await call("/api/events", { method: "POST", token, body: { title: "Builders Night: Austin", starts_at: at(0, 18), location: "Capital Factory, Austin", description: "Pizza at 6, demos at 6:30. Bring a laptop and something you built." } });
-await call("/api/events", { method: "POST", token, body: { title: "Builders Night: SF", starts_at: at(9, 18), location: "Coder HQ, San Francisco" } });
-await call("/api/events", { method: "POST", token, body: { title: "Builders Night: NYC", starts_at: at(23, 19), location: "Brooklyn" } });
+await call("/api/events", { method: "POST", token, body: { title: "Builders Night: SF", format: "hybrid", starts_at: at(9, 18), location: "Coder HQ, San Francisco" } });
+await call("/api/events", { method: "POST", token, body: { title: "Builders Night: Online", format: "virtual", starts_at: at(23, 19), location: "Online (screen share)" } });
 const people = [
   ["Maya Chen", "Homelab GPU cluster that runs my coding agents", "Three used 3090s, Proxmox, and a lot of zip ties.", "@mayachen"],
   ["Dev Patel", "A CLI that turns Slack threads into PRs", "", "@devp"],

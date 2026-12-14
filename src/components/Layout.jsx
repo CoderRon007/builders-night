@@ -60,9 +60,11 @@ export function Page({ children, right, wide = false }) {
       <Header right={right} />
       <main className={wide ? "container wide" : "container"}>{children}</main>
       <footer className="footer mono">
-        <span>Builders Night · the open mic for developers</span>
         <span>
-          Made by <a href="https://coder.com" target="_blank" rel="noreferrer">Coder</a>
+          Builders Night · Powered by{" "}
+          <a href="https://coder.com" target="_blank" rel="noreferrer">
+            Coder
+          </a>
         </span>
       </footer>
     </div>
@@ -95,4 +97,9 @@ export function Spinner({ label = "Loading" }) {
 export function ErrorBox({ error, children }) {
   if (!error && !children) return null;
   return <div className="error">{children || error.message}</div>;
+}
+
+export function FormatChip({ format }) {
+  const label = { in_person: "In person", virtual: "Virtual", hybrid: "Hybrid" }[format || "in_person"];
+  return <span className={`chip chip-format chip-${format || "in_person"}`}>{label}</span>;
 }

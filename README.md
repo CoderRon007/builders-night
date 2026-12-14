@@ -1,6 +1,6 @@
 # Builders Night
 
-The open mic for developers, built by Coder. Attendees find a night (or enter the code from the screen), sign up to demo, follow the lineup live, and vote for the top demo. The host runs the queue from their phone, and a stage view goes on the projector.
+Builders Night, powered by Coder: an open mic where developers demo what they're building. Attendees find a night (or enter the code from the screen), sign up to demo, follow the lineup live, and vote for the top demo. The host runs the queue from their phone, and a stage view goes on the projector.
 
 It's an installable web app (PWA): add it to a phone home screen or install it from Chrome/Edge on a computer. Coder branded, light and dark mode.
 

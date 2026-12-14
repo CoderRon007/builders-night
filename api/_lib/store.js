@@ -50,6 +50,8 @@ CREATE TABLE IF NOT EXISTS bn_attendees (
   UNIQUE (event_id, device_id)
 );
 CREATE INDEX IF NOT EXISTS bn_attendees_event_idx ON bn_attendees (event_id);
+ALTER TABLE bn_events ADD COLUMN IF NOT EXISTS format text NOT NULL DEFAULT 'in_person';
+ALTER TABLE bn_attendees ADD COLUMN IF NOT EXISTS attendance text NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS bn_votes (
   event_id text NOT NULL REFERENCES bn_events(id) ON DELETE CASCADE,
   device_id text NOT NULL,
@@ -59,7 +61,7 @@ CREATE TABLE IF NOT EXISTS bn_votes (
 );
 `;
 
-const EVENT_COLS = ["code", "title", "starts_at", "location", "description", "status", "signups_open", "voting_open", "winner_revealed", "current_speaker_id"];
+const EVENT_COLS = ["code", "title", "format", "starts_at", "location", "description", "status", "signups_open", "voting_open", "winner_revealed", "current_speaker_id"];
 const SPEAKER_COLS = ["name", "email", "project", "blurb", "link", "status", "position", "device_id", "spoke_at"];
 
 const iso = (v) => (v instanceof Date ? v.toISOString() : v ?? null);
@@ -94,9 +96,9 @@ const pgStore = {
   async upsertAttendee(a) {
     const p = await db();
     const { rows } = await p.query(
-      `INSERT INTO bn_attendees (id, event_id, device_id, name, email, opt_in) VALUES ($1, $2, $3, $4, $5, $6)
-       ON CONFLICT (event_id, device_id) DO UPDATE SET name = EXCLUDED.name, email = EXCLUDED.email, opt_in = EXCLUDED.opt_in RETURNING *`,
-      [a.id, a.event_id, a.device_id, a.name, a.email, a.opt_in]
+      `INSERT INTO bn_attendees (id, event_id, device_id, name, email, opt_in, attendance) VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (event_id, device_id) DO UPDATE SET name = EXCLUDED.name, email = EXCLUDED.email, opt_in = EXCLUDED.opt_in, attendance = EXCLUDED.attendance RETURNING *`,
+      [a.id, a.event_id, a.device_id, a.name, a.email, a.opt_in, a.attendance || ""]
     );
     return normAttendee(rows[0]);
   },
@@ -202,7 +204,7 @@ const memStore = {
   async upsertAttendee(a) {
     const m = load();
     const cur = m.attendees.find((x) => x.event_id === a.event_id && x.device_id === a.device_id);
-    if (cur) Object.assign(cur, { name: a.name, email: a.email, opt_in: a.opt_in });
+    if (cur) Object.assign(cur, { name: a.name, email: a.email, opt_in: a.opt_in, attendance: a.attendance || "" });
     else m.attendees.push({ ...a, created_at: now() });
     save();
     return clone(cur || m.attendees[m.attendees.length - 1]);
@@ -216,7 +218,7 @@ const memStore = {
   async insertEvent(e) {
     const m = load();
     if (m.events.some((x) => x.code === e.code)) throw Object.assign(new Error("duplicate code"), { code: "23505" });
-    const row = { location: "", description: "", status: "upcoming", signups_open: true, voting_open: false, winner_revealed: false, current_speaker_id: null, starts_at: null, ...e, created_at: now(), updated_at: now() };
+    const row = { format: "in_person", location: "", description: "", status: "upcoming", signups_open: true, voting_open: false, winner_revealed: false, current_speaker_id: null, starts_at: null, ...e, created_at: now(), updated_at: now() };
     m.events.push(row); save();
     return clone(row);
   },

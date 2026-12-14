@@ -4,6 +4,7 @@ import { HttpError } from "./http.js";
 
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 export const STATUSES = ["upcoming", "live", "ended"];
+export const FORMATS = ["in_person", "virtual", "hybrid"];
 const RECENT_DAYS = 3; // ended nights stay on the portal this long
 
 export const newId = () => crypto.randomUUID();
@@ -60,6 +61,11 @@ export function eventFields(body, { partial = false } = {}) {
   if ("status" in body) {
     if (!STATUSES.includes(body.status)) throw new HttpError(400, "Invalid status");
     out.status = body.status;
+  }
+  if ("format" in body || !partial) {
+    const fmt = body.format || "in_person";
+    if (!FORMATS.includes(fmt)) throw new HttpError(400, "Invalid format");
+    out.format = fmt;
   }
   for (const k of ["signups_open", "voting_open", "winner_revealed"]) if (k in body) out[k] = Boolean(body[k]);
   if ("title" in out && !out.title) throw new HttpError(400, "Title is required");
@@ -147,7 +153,9 @@ export async function eventState(e, { device = null, admin = false } = {}) {
     myVote: device ? votes.find((v) => v.device_id === device)?.speaker_id || null : null,
     mySignup: mine ? view(mine) : null,
     leaderboard,
-    me: meRow ? { name: meRow.name, email: meRow.email } : null,
+    me: meRow ? { name: meRow.name, email: meRow.email, attendance: meRow.attendance || "" } : null,
+    inRoomCount: admin ? attendees.filter((a) => a.attendance !== "online").length : undefined,
+    onlineCount: admin ? attendees.filter((a) => a.attendance === "online").length : undefined,
     attendeeCount: admin ? attendees.length : undefined,
     optInCount: admin ? attendees.filter((a) => a.opt_in).length : undefined,
     serverTime: new Date().toISOString(),
@@ -208,8 +216,14 @@ export async function checkIn(e, device, body) {
   const name = clean(body.name, 60);
   if (!name) throw new HttpError(400, "Name is required");
   const email = cleanEmail(body.email);
-  const a = await store.upsertAttendee({ id: newId(), event_id: e.id, device_id: device, name, email, opt_in: Boolean(body.opt_in) });
-  return { name: a.name, email: a.email };
+  const fmt = e.format || "in_person";
+  let attendance = fmt === "virtual" ? "online" : "in_room";
+  if (fmt === "hybrid") {
+    if (!["in_room", "online"].includes(body.attendance)) throw new HttpError(400, "Pick whether you're in the room or online");
+    attendance = body.attendance;
+  }
+  const a = await store.upsertAttendee({ id: newId(), event_id: e.id, device_id: device, name, email, opt_in: Boolean(body.opt_in), attendance });
+  return { name: a.name, email: a.email, attendance: a.attendance };
 }
 
 // One row per person: attendance + participation, for the host's CSV export.
@@ -221,14 +235,14 @@ export async function attendeeReport(e) {
     const talk = live.find((s) => s.device_id && s.device_id === a.device_id);
     const v = votes.find((x) => x.device_id === a.device_id);
     return {
-      name: a.name, email: a.email, checked_in_at: a.created_at, opt_in: a.opt_in,
+      name: a.name, email: a.email, attendance: a.attendance === "online" ? "Online" : "In the room", checked_in_at: a.created_at, opt_in: a.opt_in,
       signed_up: Boolean(talk), project: talk?.project || "", demoed: Boolean(talk && ["done", "speaking"].includes(talk.status)),
       voted: Boolean(v), voted_for: v ? byId[v.speaker_id]?.name || "" : "",
     };
   });
   // Walk-ins the host added who never checked in on a device.
   for (const s of live.filter((s) => !s.device_id || !attendees.some((a) => a.device_id === s.device_id))) {
-    rows.push({ name: s.name, email: s.email || "", checked_in_at: "", opt_in: false, signed_up: true, project: s.project, demoed: ["done", "speaking"].includes(s.status), voted: false, voted_for: "" });
+    rows.push({ name: s.name, email: s.email || "", attendance: e.format === "virtual" ? "Online" : "", checked_in_at: "", opt_in: false, signed_up: true, project: s.project, demoed: ["done", "speaking"].includes(s.status), voted: false, voted_for: "" });
   }
   return rows;
 }

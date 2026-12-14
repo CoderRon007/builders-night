@@ -1,7 +1,7 @@
 {
   "name": "Builders Night by Coder",
   "short_name": "Builders Night",
-  "description": "The open mic for developers. Find your night, sign up to demo, vote for the top demo.",
+  "description": "Builders Night, powered by Coder. Find your night, sign up to demo, vote for the top demo.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
