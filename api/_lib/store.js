@@ -4,7 +4,14 @@ import fs from "node:fs";
 import path from "node:path";
 import pg from "pg";
 
-const url = process.env.DATABASE_URL || process.env.POSTGRES_URL || "";
+// Vercel's Neon integration sets DATABASE_URL / POSTGRES_URL, or PREFIX_DATABASE_URL when a custom prefix was chosen.
+function findDbUrl() {
+  const env = process.env;
+  if (env.DATABASE_URL || env.POSTGRES_URL) return env.DATABASE_URL || env.POSTGRES_URL;
+  const key = Object.keys(env).sort().find((k) => /(^|_)(DATABASE_URL|POSTGRES_URL)$/.test(k) && env[k]);
+  return key ? env[key] : "";
+}
+const url = findDbUrl();
 
 export const hasDb = () => Boolean(url);
 
