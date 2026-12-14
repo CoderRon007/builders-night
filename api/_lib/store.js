@@ -58,6 +58,7 @@ CREATE TABLE IF NOT EXISTS bn_attendees (
 );
 CREATE INDEX IF NOT EXISTS bn_attendees_event_idx ON bn_attendees (event_id);
 ALTER TABLE bn_events ADD COLUMN IF NOT EXISTS format text NOT NULL DEFAULT 'in_person';
+ALTER TABLE bn_events ADD COLUMN IF NOT EXISTS prize text NOT NULL DEFAULT '';
 ALTER TABLE bn_attendees ADD COLUMN IF NOT EXISTS attendance text NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS bn_votes (
   event_id text NOT NULL REFERENCES bn_events(id) ON DELETE CASCADE,
@@ -68,7 +69,7 @@ CREATE TABLE IF NOT EXISTS bn_votes (
 );
 `;
 
-const EVENT_COLS = ["code", "title", "format", "starts_at", "location", "description", "status", "signups_open", "voting_open", "winner_revealed", "current_speaker_id"];
+const EVENT_COLS = ["code", "title", "format", "starts_at", "location", "description", "prize", "status", "signups_open", "voting_open", "winner_revealed", "current_speaker_id"];
 const SPEAKER_COLS = ["name", "email", "project", "blurb", "link", "status", "position", "device_id", "spoke_at"];
 
 const iso = (v) => (v instanceof Date ? v.toISOString() : v ?? null);
@@ -225,7 +226,7 @@ const memStore = {
   async insertEvent(e) {
     const m = load();
     if (m.events.some((x) => x.code === e.code)) throw Object.assign(new Error("duplicate code"), { code: "23505" });
-    const row = { format: "in_person", location: "", description: "", status: "upcoming", signups_open: true, voting_open: false, winner_revealed: false, current_speaker_id: null, starts_at: null, ...e, created_at: now(), updated_at: now() };
+    const row = { format: "in_person", location: "", description: "", prize: "", status: "upcoming", signups_open: true, voting_open: false, winner_revealed: false, current_speaker_id: null, starts_at: null, ...e, created_at: now(), updated_at: now() };
     m.events.push(row); save();
     return clone(row);
   },

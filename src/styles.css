@@ -153,7 +153,8 @@ input, textarea, select { font: inherit; color: inherit; }
 .event-card { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); text-decoration: none; box-shadow: var(--shadow); transition: transform 0.15s ease, border-color 0.15s ease; }
 .event-card:hover { transform: translateY(-2px); border-color: var(--border-strong); }
 .event-card.live { border-color: color-mix(in srgb, var(--live) 50%, transparent); }
-.event-card-top { display: flex; justify-content: space-between; align-items: center; }
+.event-card-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.event-card-top .code-tag { margin-left: auto; }
 .event-card-cta { margin-top: 6px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); display: inline-flex; align-items: center; gap: 6px; }
 .code-tag { font-size: 0.78rem; letter-spacing: 0.18em; padding: 3px 8px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); }
 .code-tag.big { font-size: 1rem; padding: 4px 10px; }
@@ -424,3 +425,22 @@ input, textarea, select { font: inherit; color: inherit; }
 .field-label { font-size: 0.85rem; font-weight: 550; }
 .seg.two { grid-template-columns: repeat(2, 1fr); }
 .chip-format { color: var(--muted); }
+
+/* ---------- grand prize ---------- */
+.prize { display: flex; align-items: center; gap: 14px; width: fit-content; max-width: 100%; padding: 12px 18px 12px 12px; border-radius: var(--radius); border: 1px solid color-mix(in srgb, var(--hot) 45%, var(--border)); background: linear-gradient(120deg, color-mix(in srgb, var(--hot) 14%, var(--surface)), color-mix(in srgb, var(--accent-2) 10%, var(--surface))); }
+.prize-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; color: var(--hot); background: color-mix(in srgb, var(--hot) 16%, transparent); }
+.prize-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.prize-text .eyebrow { color: var(--hot); }
+.prize-text strong { font-size: 1.1rem; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.room-head .prize { margin-top: 14px; }
+.prize-line { display: flex; align-items: center; gap: 6px; color: var(--hot); font-size: 0.9rem; margin: 0; }
+.prize-line svg { flex: none; }
+.prize-line strong { color: var(--text); font-weight: 600; }
+.winner-prize { color: var(--hot); font-family: var(--mono); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.08em; }
+.stage .prize { gap: 1.2vw; padding: 1vw 1.6vw 1vw 1vw; }
+.stage .prize-icon { width: clamp(40px, 3.4vw, 68px); height: clamp(40px, 3.4vw, 68px); }
+.stage .prize-icon svg { width: 55%; height: 55%; }
+.stage .prize-text strong { font-size: clamp(1.1rem, 1.8vw, 2.2rem); }
+.stage-vote .prize { margin: 1.4vw 0; }
+.stage-side .prize { width: auto; }
+.stage-winner-prize { color: var(--hot); font-size: clamp(1rem, 1.8vw, 2rem); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 0.8vw; }

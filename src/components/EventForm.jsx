@@ -9,6 +9,7 @@ export default function EventForm({ initial = {}, submitLabel = "Create night", 
     starts_at: toLocalInput(initial.starts_at),
     location: initial.location || "",
     description: initial.description || "",
+    prize: initial.prize || "",
   });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
@@ -53,6 +54,12 @@ export default function EventForm({ initial = {}, submitLabel = "Create night", 
           <input value={f.location} onChange={set("location")} maxLength={120} placeholder={f.format === "virtual" ? "Online (screen share)" : "Capital Factory, Austin"} />
         </label>
       </div>
+      <label>
+        <span>
+          Grand prize <em>(optional, shown to everyone)</em>
+        </span>
+        <input value={f.prize} onChange={set("prize")} maxLength={120} placeholder="Mechanical keyboard + Coder swag pack" />
+      </label>
       <label>
         <span>
           Description <em>(optional)</em>

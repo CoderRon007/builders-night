@@ -17,11 +17,14 @@ const { data: { token } } = await call("/api/login", { method: "POST", body: { p
 ok(Boolean(token), "admin login");
 ok((await call("/api/events", { method: "POST", body: { title: "x" } })).status === 401, "create needs admin");
 
-const created = await call("/api/events", { method: "POST", token, body: { title: "Test Night", starts_at: new Date(Date.now() + 864e5).toISOString(), location: "Austin" } });
+const created = await call("/api/events", { method: "POST", token, body: { title: "Test Night", starts_at: new Date(Date.now() + 864e5).toISOString(), location: "Austin", prize: "Mechanical keyboard" } });
 const code = created.data.event?.code;
 ok(/^[A-Z0-9]{6}$/.test(code || ""), `event created ${code}`);
 const list = await call("/api/events");
 ok(list.data.events.some((e) => e.code === code) && !("id" in list.data.events[0]), "portal lists it without ids");
+ok(list.data.events.find((e) => e.code === code)?.prize === "Mechanical keyboard", "portal shows grand prize");
+const edited = await call(`/api/event?code=${code}`, { method: "PATCH", token, body: { prize: "  Keyboard + swag  " } });
+ok(edited.data.event?.prize === "Keyboard + swag", "grand prize editable");
 
 const checkin = (device, name) => call(`/api/checkin?code=${code}`, { method: "POST", device, body: { name, email: `${name.toLowerCase()}@example.com`, opt_in: name === "Ada" } });
 ok((await call(`/api/signup?code=${code}`, { method: "POST", device: "device-nocheck-0001", body: { name: "X", project: "Y" } })).status === 403, "signup needs check-in");

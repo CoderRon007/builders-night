@@ -1,3 +1,4 @@
+import { PrizeLine } from "../components/Prize.jsx";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Page, StatusChip, FormatChip, Spinner, ErrorBox } from "../components/Layout.jsx";
@@ -238,6 +239,7 @@ function HostPanel({ code }) {
             {fmtDate(ev.starts_at)}
             {ev.location ? ` · ${ev.location}` : ""}
           </p>
+          <PrizeLine prize={ev.prize} />
         </div>
         <div className="head-actions">
           <Link className="btn ghost sm" to={`/e/${ev.code}/stage`} target="_blank">

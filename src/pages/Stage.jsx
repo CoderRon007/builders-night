@@ -1,3 +1,4 @@
+import { PrizeBanner } from "../components/Prize.jsx";
 import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Logo, ThemeToggle, Cursor, Spinner, ErrorBox } from "../components/Layout.jsx";
@@ -59,6 +60,7 @@ export default function Stage() {
         <p className="eyebrow mono">Top demo of the night</p>
         <h1 className="stage-hero-name">{w ? w.name : "No votes cast"}</h1>
         {w && <p className="stage-hero-project">{w.project}</p>}
+        {w && ev.prize && <p className="stage-winner-prize mono">Wins {ev.prize}</p>}
         <div className="stage-lb">
           <Leaderboard rows={data.leaderboard?.slice(0, 5)} big />
         </div>
@@ -76,6 +78,7 @@ export default function Stage() {
           <p className="stage-votes mono">
             <span>{data.totalVotes}</span> vote{data.totalVotes === 1 ? "" : "s"} in
           </p>
+          <PrizeBanner prize={ev.prize} label="The top demo wins" />
           <ul className="stage-candidates">
             {data.eligible.map((s) => (
               <li key={s.id}>
@@ -114,6 +117,7 @@ export default function Stage() {
         </div>
         <aside className="stage-side">
           <JoinPanel code={ev.code} title={ev.signups_open ? "Scan to sign up" : "Join the room"} />
+          {ev.status !== "ended" && <PrizeBanner prize={ev.prize} />}
           <div className="stage-next">
             <p className="eyebrow mono">Up next</p>
             {upNext.length ? (

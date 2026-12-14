@@ -1,3 +1,4 @@
+import { PrizeLine } from "../components/Prize.jsx";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Page, StatusChip, FormatChip, Spinner, ErrorBox, Cursor } from "../components/Layout.jsx";
@@ -97,6 +98,7 @@ function Dashboard({ onSignOut }) {
                 {fmtDate(e.starts_at)}
                 {e.location ? ` · ${e.location}` : ""}
               </p>
+              <PrizeLine prize={e.prize} />
             </div>
             <div className="admin-row-actions">
               <Link className="btn primary sm" to={`/admin/e/${e.code}`}>

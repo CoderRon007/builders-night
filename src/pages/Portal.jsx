@@ -1,3 +1,4 @@
+import { PrizeLine } from "../components/Prize.jsx";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Page, Cursor, StatusChip, FormatChip, Spinner, ErrorBox } from "../components/Layout.jsx";
@@ -51,6 +52,7 @@ function EventCard({ e }) {
         {fmtDate(e.starts_at)}
         {e.location ? ` · ${e.location}` : ""}
       </p>
+      <PrizeLine prize={e.prize} />
       <span className="event-card-cta mono">
         {e.status === "live" ? "Join the room" : e.status === "upcoming" ? "Sign up to demo" : "See the results"} <Arrow size={14} />
       </span>

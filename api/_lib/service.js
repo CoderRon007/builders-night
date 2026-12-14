@@ -58,6 +58,7 @@ export function eventFields(body, { partial = false } = {}) {
   if (!partial || "starts_at" in body) out.starts_at = cleanDate(body.starts_at);
   if (!partial || "location" in body) out.location = clean(body.location, 120);
   if (!partial || "description" in body) out.description = cleanMultiline(body.description, 600);
+  if (!partial || "prize" in body) out.prize = clean(body.prize, 120);
   if ("status" in body) {
     if (!STATUSES.includes(body.status)) throw new HttpError(400, "Invalid status");
     out.status = body.status;

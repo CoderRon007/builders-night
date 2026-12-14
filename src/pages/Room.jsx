@@ -1,3 +1,4 @@
+import { PrizeBanner, PrizeLine } from "../components/Prize.jsx";
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Page, StatusChip, FormatChip, Spinner, ErrorBox } from "../components/Layout.jsx";
@@ -35,7 +36,7 @@ export function Leaderboard({ rows, total, big = false, emptyText = "No votes we
   );
 }
 
-export function WinnerBanner({ winner }) {
+export function WinnerBanner({ winner, prize }) {
   if (!winner) return null;
   return (
     <div className="winner">
@@ -43,6 +44,7 @@ export function WinnerBanner({ winner }) {
       <p className="eyebrow mono">Top demo of the night</p>
       <h2>{winner.name}</h2>
       <p className="now-project">{winner.project}</p>
+      {prize && <p className="winner-prize">Wins {prize}</p>}
     </div>
   );
 }
@@ -127,7 +129,7 @@ function Vote({ state, code, onChange }) {
   if (event.winner_revealed) {
     return (
       <div className="stack">
-        <WinnerBanner winner={leaderboard?.[0]} />
+        <WinnerBanner winner={leaderboard?.[0]} prize={event.prize} />
         <div className="card">
           <h3>Final results</h3>
           <Leaderboard rows={leaderboard} total={totalVotes} />
@@ -156,6 +158,7 @@ function Vote({ state, code, onChange }) {
   return (
     <div className="card">
       <h3>Vote for the top demo</h3>
+      <PrizeLine prize={event.prize} label="The top demo wins" />
       <p className="muted">One vote per device. You can change it until the host closes voting. Results stay secret until the reveal.</p>
       <ErrorBox error={err} />
       {!eligible.length && <EmptyLineup text="No demos yet." />}
@@ -254,7 +257,7 @@ export default function Room() {
         <section className="room-head">
           <div className="room-meta">
             <StatusChip status={ev.status} />
-            <FormatChip format={ev.format} />
+          <FormatChip format={ev.format} />
             <span className="mono code-tag">{ev.code}</span>
           </div>
           <h1 className="room-title">{ev.title}</h1>
@@ -263,6 +266,7 @@ export default function Room() {
             {ev.location ? ` · ${ev.location}` : ""}
           </p>
         </section>
+        <PrizeBanner prize={ev.prize} />
         <CheckIn code={code} format={ev.format} onDone={refresh} />
       </Page>
     );
@@ -280,7 +284,7 @@ export default function Room() {
       <section className="room-head">
         <div className="room-meta">
           <StatusChip status={ev.status} />
-            <FormatChip format={ev.format} />
+          <FormatChip format={ev.format} />
           <span className="mono code-tag">{ev.code}</span>
         </div>
         <h1 className="room-title">{ev.title}</h1>
@@ -289,6 +293,7 @@ export default function Room() {
           {ev.location ? ` · ${ev.location}` : ""}
         </p>
         {ev.description && <p className="room-desc">{ev.description}</p>}
+        <PrizeBanner prize={ev.prize} />
       </section>
 
       <NowCard current={data.current} event={ev} />
